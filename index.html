@@ -1,0 +1,1438 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#101c2e">
+<title>기운×캘린더 5년 나침반</title>
+<style>
+/* ============================================================
+   기운 × 캘린더 5년 나침반 — 1차 프로토타입
+   톤: 딥네이비 #101c2e · 골드 #c2a05c / #e3cfa3 · 웜페이퍼 #f4f1ea / #fbf9f4
+   세 겹 배지: 데이터(초록) · 렌즈(금) · 추측(청회)
+   ============================================================ */
+:root{
+  color-scheme: light dark;
+  --paper:#f4f1ea; --paper-2:#ece7dc; --surface:#fbf9f4;
+  --navy:#101c2e; --navy-2:#16263d; --navy-3:#1e324f;
+  --heading:#101c2e; --ink:#232a33; --ink-2:#414a55; --muted:#625d52;
+  --line:#ddd5c4; --line-2:#c3b89f;
+  --gold:#c2a05c; --gold-2:#e3cfa3; --gold-deep:#6d5a33; --gold-bg:rgba(194,160,92,.13);
+  --ok:#3e5c49; --ok-bg:rgba(127,160,138,.2);
+  --warn:#7d4f31; --warn-bg:rgba(196,139,122,.18);
+  --guess:#3d5578; --guess-bg:rgba(91,123,165,.14);
+  --on-navy:#ece5d3; --on-navy-2:#c2c8d3; --on-navy-3:#9aa6b9;
+  --shadow:0 1px 2px rgba(16,28,46,.05), 0 16px 32px -24px rgba(16,28,46,.35);
+  --serif:"Hahmlet","Nanum Myeongjo","Noto Serif KR",serif;
+  --sans:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#0c141f; --paper-2:#121d2b; --surface:#152232;
+    --navy:#1a2c44; --navy-2:#22385a; --navy-3:#2a446a;
+    --heading:#ece5d3; --ink:#e8e2d2; --ink-2:#c5ccd6; --muted:#a3acb9;
+    --line:rgba(227,207,163,.2); --line-2:rgba(227,207,163,.36);
+    --gold:#d6b36a; --gold-2:#ecd9ab; --gold-deep:#ecd9ab; --gold-bg:rgba(194,160,92,.16);
+    --ok:#bcd6c2; --ok-bg:rgba(127,160,138,.22);
+    --warn:#e6b9a3; --warn-bg:rgba(196,139,122,.22);
+    --guess:#b9c7dd; --guess-bg:rgba(110,130,180,.22);
+    --on-navy:#ece5d3; --on-navy-2:#c9cfda; --on-navy-3:#9aa6b9;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 16px 32px -22px rgba(0,0,0,.8);
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  margin:0; min-height:100dvh; overflow-x:clip;
+  background:radial-gradient(1100px 520px at 50% -180px, rgba(194,160,92,.14), rgba(194,160,92,0) 70%), var(--paper);
+  color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.65;
+  -webkit-font-smoothing:antialiased; word-break:keep-all;
+}
+button,input{font:inherit}
+button{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:10px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+main{max-width:900px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(112px + env(safe-area-inset-bottom))}
+
+/* ---------- 머리말 ---------- */
+.hero{padding-top:6px}
+.page-head{padding-top:10px}
+.date{margin:0;font-size:.875rem;letter-spacing:.14em;color:var(--muted);font-weight:600}
+.h1{font-family:var(--serif);font-weight:800;font-size:clamp(1.9rem,6vw,2.7rem);line-height:1.26;letter-spacing:-.01em;color:var(--heading);margin:.4em 0 0}
+.lede{margin:14px 0 0;font-size:1.0625rem;line-height:1.65;color:var(--ink-2);max-width:42em}
+.lede b{color:var(--heading)}
+
+/* ---------- 패널 ---------- */
+.card{margin-top:18px;padding:22px 20px;border-radius:22px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);min-width:0}
+.card.navy{background:var(--navy);border-color:var(--navy-2);color:var(--on-navy)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.h2{font-family:var(--serif);font-weight:700;font-size:clamp(1.25rem,3.6vw,1.45rem);line-height:1.35;margin:0;color:var(--heading);letter-spacing:-.005em}
+.navy .h2{color:var(--on-navy)}
+.h3{font-family:var(--serif);font-size:1.125rem;font-weight:700;margin:0;color:var(--heading)}
+.h3.on-navy-h{color:var(--on-navy);margin-top:24px}
+.src{margin:12px 0 0;font-size:.9375rem;line-height:1.65;color:var(--muted)}
+.src b{color:var(--ink);font-weight:700}
+.note{margin:12px 0 0;font-size:.875rem;line-height:1.6;color:var(--muted)}
+.hint{font-size:.875rem;color:var(--muted)}
+.hint2{margin:6px 0 0;font-size:.875rem;line-height:1.5;color:var(--muted)}
+.hint2.center{text-align:center;margin-top:12px}
+.hint2 b{color:var(--heading)}
+
+/* ---------- 배지 (3층) ---------- */
+.badge{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:5px 10px;border-radius:999px;font-size:.8125rem;font-weight:800;line-height:1.4;white-space:nowrap;letter-spacing:.01em}
+.badge-data{background:var(--ok-bg);color:var(--ok)}
+.badge-lens{background:var(--gold-bg);color:var(--gold-deep)}
+.badge-guess{background:var(--guess-bg);color:var(--guess)}
+.badge-ok{background:var(--ok-bg);color:var(--ok)}
+.badge-off{background:var(--paper-2);color:var(--muted)}
+.badge.on-navy.badge-data{background:rgba(127,160,138,.24);color:#c9e2cf}
+.badge.on-navy.badge-lens{background:rgba(194,160,92,.24);color:#ecd9ab}
+.badge.on-navy.badge-guess{background:rgba(120,140,190,.28);color:#c5d3ea}
+
+/* ---------- 칩 ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips.center{justify-content:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:.9375rem;color:var(--ink-2);line-height:1.35}
+.chip strong{font-family:var(--serif);color:var(--heading);font-weight:700}
+.chip.hash{background:var(--paper-2);border-color:transparent;color:var(--gold-deep);font-weight:700}
+.chip-zero{border-color:var(--warn);color:var(--warn)}
+
+/* ---------- 주별 막대 ---------- */
+.subhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px;margin-top:20px;font-size:.9375rem;font-weight:700;color:var(--heading)}
+.weekbars{display:flex;align-items:flex-end;gap:6px;margin-top:10px}
+.wcol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.wnum{font-size:.8125rem;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.wtrack{display:flex;align-items:flex-end;width:100%;max-width:34px;height:104px;border-radius:10px;background:var(--paper-2);overflow:hidden}
+.wfill{display:block;width:100%;border-radius:10px 10px 0 0;background:var(--gold);opacity:.55}
+.wcol.cur .wfill{opacity:1;background:var(--gold-deep)}
+.wcol.cur .wnum{color:var(--heading);font-weight:800}
+.wlab{font-size:.75rem;letter-spacing:-.02em;color:var(--muted);white-space:nowrap}
+.thisweek{margin:16px 0 0;padding-top:14px;border-top:1px dashed var(--line);font-size:.9375rem;line-height:1.65;color:var(--ink-2)}
+.thisweek .badge{vertical-align:2px;margin-right:6px}
+
+/* ---------- 핵심 인사이트 ---------- */
+.insight-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.eyebrow{margin:0;font-size:.875rem;letter-spacing:.14em;color:var(--on-navy-3);font-weight:700}
+.conf{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;flex:none}
+.conf strong{font-family:var(--serif);font-size:2rem;font-weight:900;color:var(--gold-2);font-variant-numeric:tabular-nums}
+.conf span{font-size:.8125rem;color:var(--on-navy-3)}
+.conf.on-paper strong{color:var(--gold-deep)}
+.conf.on-paper span{color:var(--muted)}
+.insight-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.insight-list li{display:grid;grid-template-columns:4.9em minmax(0,1fr);gap:10px;align-items:baseline;font-family:var(--serif);font-size:clamp(1.05rem,3.4vw,1.3rem);font-weight:700;line-height:1.55;color:var(--on-navy)}
+.il-k{font-family:var(--sans);font-size:.8125rem;font-weight:800;letter-spacing:.02em;color:var(--gold-2);white-space:nowrap}
+.insight-list em{font-style:normal;color:var(--gold-2)}
+.legend{list-style:none;margin:18px 0 0;padding:16px 0 0;border-top:1px solid rgba(227,207,163,.18);display:grid;gap:10px}
+.legend li{display:flex;align-items:flex-start;gap:10px;font-size:.9375rem;line-height:1.55;color:var(--on-navy-2)}
+.legend .badge{margin-top:1px}
+
+/* ---------- 맞물림 · 엇박자 ---------- */
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:34px;padding:0 2px}
+.map-grid{display:grid;gap:14px;margin-top:14px}
+.mcard{margin-top:0;padding:20px}
+.mcard-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.verdict{display:inline-flex;align-items:center;flex:none;padding:5px 11px;border-radius:999px;font-size:.8125rem;font-weight:800;letter-spacing:.02em}
+.verdict.match{background:var(--ok-bg);color:var(--ok)}
+.verdict.clash{background:var(--warn-bg);color:var(--warn)}
+.verdict.calm{background:var(--guess-bg);color:var(--guess)}
+.elem{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:8px;background:var(--gold-bg);color:var(--gold-deep);font-family:var(--serif);font-size:.9375rem;font-weight:700;vertical-align:2px}
+.mline{margin:12px 0 0;display:block;font-size:.9375rem;font-weight:600;color:var(--ink);line-height:1.6}
+.mline .badge{margin-right:7px;vertical-align:2px}
+.mtext{margin:8px 0 0;font-size:.9375rem;line-height:1.62;color:var(--ink-2)}
+.mlens{margin:12px 0 0;font-size:.9375rem;line-height:1.65;color:var(--ink-2)}
+.mlens .badge{margin-right:4px}
+
+/* ---------- 오행 · 별자리 ---------- */
+.grid-2{display:grid;gap:0}
+.radar{margin:4px auto 0;max-width:300px}
+.radar svg{display:block;width:100%;height:auto}
+.rgrid{fill:none;stroke:var(--line-2);stroke-width:1;opacity:.7}
+.rspoke{stroke:var(--line-2);stroke-width:1;opacity:.55}
+.rshape{fill:rgba(194,160,92,.26);stroke:var(--gold);stroke-width:2.5;stroke-linejoin:round}
+.rdot{fill:var(--gold)}
+.rlab{font-family:var(--serif);font-size:17px;font-weight:700;fill:var(--ink)}
+.rlab.zero{fill:var(--warn)}
+.fills{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.fills li{font-size:.9375rem;line-height:1.55;color:var(--ink-2)}
+.fills b{color:var(--heading);font-family:var(--serif)}
+.zodiac{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-family:var(--serif);font-size:1.5rem;font-weight:800;color:var(--heading);line-height:1.2}
+.zglyph{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--gold-bg);color:var(--gold-deep);font-size:1.5rem;line-height:1;flex:none}
+.facts{margin:16px 0 0;display:grid;gap:10px}
+.facts div{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;align-items:baseline}
+.facts dt{font-size:.875rem;font-weight:700;color:var(--gold-deep)}
+.facts dd{margin:0;font-size:.9375rem;line-height:1.55;color:var(--ink-2)}
+
+/* ---------- 버튼 ---------- */
+.cta-row{display:grid;gap:10px;margin-top:22px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:14px 18px;border-radius:16px;border:2px solid transparent;font-size:1rem;font-weight:700;cursor:pointer;transition:transform .08s ease, background .15s ease;text-align:center;text-decoration:none}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--navy);color:var(--gold-2);border-color:var(--navy)}
+.btn.ghost{background:var(--surface);color:var(--heading);border-color:var(--line-2)}
+.btn.gold{background:var(--gold);color:#101c2e;border-color:var(--gold)}
+.btn.full{width:100%;margin-top:16px}
+.foot{margin-top:26px;padding:0 4px;font-size:.875rem;line-height:1.7;color:var(--muted)}
+.foot p{margin:8px 0 0}
+.foot .badge{margin:0 2px;vertical-align:1px}
+
+/* ---------- 슬라이더 ---------- */
+.slide-row{display:flex;align-items:center;gap:12px;margin-top:16px}
+.slide-row label{flex:none;min-width:3.2em;font-size:.9375rem;font-weight:700;color:var(--ink-2)}
+.slide-row output{flex:none;min-width:2.8em;text-align:right;font-family:var(--serif);font-size:1.25rem;font-weight:800;color:var(--heading);font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;--fill:50%}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:linear-gradient(to right, var(--gold) 0, var(--gold) var(--fill), var(--line) var(--fill), var(--line) 100%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;background:var(--navy);border:3px solid var(--gold-2);box-shadow:0 2px 6px rgba(16,28,46,.3)}
+input[type=range]::-moz-range-track{height:10px;border-radius:999px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:10px;border-radius:999px;background:var(--gold)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--navy);border:3px solid var(--gold-2)}
+.goal-card input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to right, var(--gold-2) 0, var(--gold-2) var(--fill), rgba(255,255,255,.18) var(--fill), rgba(255,255,255,.18) 100%)}
+.goal-card input[type=range]::-webkit-slider-thumb{background:var(--gold-2);border-color:var(--navy)}
+.goal-card input[type=range]::-moz-range-track{background:rgba(255,255,255,.18)}
+.goal-card input[type=range]::-moz-range-progress{background:var(--gold-2)}
+.goal-card input[type=range]::-moz-range-thumb{background:var(--gold-2);border-color:var(--navy)}
+.goal-card .slide-row label,.goal-card .slide-row output{color:var(--gold-2)}
+
+/* ---------- 돈·사업 ---------- */
+.calc{margin:14px 0 0;padding-top:12px;border-top:1px dashed var(--line);font-size:1rem;color:var(--ink-2)}
+.calc b{color:var(--heading);font-family:var(--serif)}
+.allocbar{display:flex;height:14px;margin-top:18px;border-radius:999px;overflow:hidden;background:var(--paper-2)}
+.allocbar span{display:block;height:100%;transition:width .2s ease}
+#alloc-money{background:#c2a05c}
+#alloc-biz{background:#5b7ba5}
+#alloc-rest{background:#7fa08a}
+.bigline{margin:14px 0 0;font-family:var(--serif);font-size:clamp(1.12rem,3.6vw,1.32rem);font-weight:700;line-height:1.62;color:var(--on-navy)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.stat{padding:14px 12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(227,207,163,.16);display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:.8125rem;color:var(--on-navy-3);line-height:1.4}
+.stat strong{font-family:var(--serif);font-size:1.6rem;font-weight:900;color:var(--gold-2);line-height:1.2;font-variant-numeric:tabular-nums}
+.stat em{font-style:normal;font-size:.8125rem;color:var(--on-navy-3)}
+
+/* ---------- 시간 배분 막대 ---------- */
+.dbars{margin-top:12px;display:grid;gap:10px}
+.brow{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;align-items:center;gap:10px}
+.blabel{font-size:.9375rem;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.navy .blabel{color:var(--on-navy-2)}
+.btrack{display:block;height:12px;border-radius:999px;background:var(--paper-2);overflow:hidden}
+.navy .btrack{background:rgba(255,255,255,.12)}
+.bfill{display:block;height:100%;border-radius:999px;min-width:4px}
+.bval{font-size:.9375rem;font-weight:700;color:var(--heading);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.navy .bval{color:var(--on-navy)}
+.empty{margin:0;font-size:.9375rem;color:var(--muted)}
+.navy .empty{color:var(--on-navy-3)}
+.assume{margin-top:18px;font-size:.875rem;color:var(--on-navy-2)}
+.assume summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--gold-2)}
+.assume ul{margin:6px 0 0;padding-left:1.1em;display:grid;gap:4px;line-height:1.6}
+
+/* ---------- 시나리오 ---------- */
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:74px;padding:10px 6px;border-radius:16px;border:2px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink-2);transition:background .15s ease}
+.seg button b{font-family:var(--serif);font-size:1.4rem;font-weight:900;line-height:1.1;color:var(--heading)}
+.seg button span{font-size:.875rem;font-weight:600;line-height:1.3;text-align:center}
+.seg button[aria-selected=true]{background:var(--navy);border-color:var(--navy);color:var(--gold-2)}
+.seg button[aria-selected=true] b{color:var(--gold-2)}
+.scn-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.scn-sub{margin:4px 0 0;font-size:.9375rem;color:var(--muted)}
+.scn-line{margin:16px 0 0;font-family:var(--serif);font-size:clamp(1.1rem,3.5vw,1.3rem);font-weight:700;line-height:1.65;color:var(--ink)}
+.scn-line .badge{vertical-align:2px;margin-right:6px}
+.card .h3{display:block}
+.card .h3.gap{margin-top:24px}
+.scn-note{margin:10px 0 0;font-size:.875rem;line-height:1.55;color:var(--muted)}
+
+/* ---------- 패턴 수정 ---------- */
+.confstrip{margin:18px 0 0;padding:14px 16px;border-radius:16px;border:1px solid rgba(194,160,92,.55);background:var(--gold-bg);font-size:.9375rem;line-height:1.55;color:var(--gold-deep)}
+.confstrip b{font-family:var(--serif)}
+.pat-list{display:grid;gap:0}
+.pat-card{transition:opacity .15s ease}
+.pat-card.off{opacity:.64}
+.pat-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pat-title h3{margin:0;font-family:var(--serif);font-size:1.2rem;font-weight:800;color:var(--heading);line-height:1.35}
+.pat-meta{margin:6px 0 0;display:block;font-size:.875rem;line-height:1.6;color:var(--muted)}
+.pat-meta .badge{margin-right:6px;vertical-align:2px}
+.pat-items{margin:10px 0 0;font-size:.9375rem;line-height:1.6;color:var(--ink-2)}
+.pat-lens{margin:10px 0 0;font-size:.9375rem;line-height:1.65;color:var(--ink-2)}
+.pat-lens .badge{margin-right:4px}
+.suggest{display:block;width:100%;margin-top:14px;padding:12px 14px;text-align:left;border-radius:14px;border:1px solid rgba(194,160,92,.55);background:var(--gold-bg);cursor:pointer;min-height:44px}
+.suggest:active{transform:scale(.99)}
+.sug-head{display:block;font-size:.9375rem;font-weight:700;color:var(--gold-deep);line-height:1.5}
+.sug-why{display:block;margin-top:4px;font-size:.875rem;line-height:1.55;color:var(--ink-2)}
+.sug-why b{color:var(--gold-deep);font-weight:700}
+.pat-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip-btn{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);font-size:.9375rem;font-weight:600;color:var(--ink-2);cursor:pointer}
+.chip-btn.on{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
+.chip-btn.danger:hover{border-color:var(--warn);color:var(--warn)}
+.chip-btn.cat{padding:8px 14px}
+.chip-btn.cat.on{background:var(--gold);border-color:var(--gold);color:#101c2e}
+
+/* ---------- 하고 싶은 것 ---------- */
+.goal-card{margin-top:26px}
+.goal-sub{margin:8px 0 0;font-size:.9375rem;line-height:1.6;color:var(--on-navy-2)}
+.ginput{display:block;width:100%;min-height:52px;margin-top:16px;padding:12px 16px;border-radius:14px;border:1px solid rgba(227,207,163,.4);background:rgba(255,255,255,.06);color:var(--on-navy);font-size:1rem}
+.ginput::placeholder{color:var(--on-navy-3)}
+.ginput:focus{outline:3px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
+.goal-card .chips{margin-top:12px}
+.goal-card .chip-btn{background:rgba(255,255,255,.07);border-color:rgba(227,207,163,.28);color:var(--on-navy-2)}
+.goal-card .chip-btn.cat.on{background:var(--gold);border-color:var(--gold);color:#101c2e}
+.goals{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid rgba(227,207,163,.18);display:grid;gap:8px}
+.gitem{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:12px;background:rgba(255,255,255,.07)}
+.gtext{flex:1;min-width:0;font-size:.9375rem;line-height:1.5;color:var(--on-navy);overflow-wrap:anywhere}
+.ghours{flex:none;font-size:.8125rem;color:var(--on-navy-3);white-space:nowrap}
+.gdel{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--on-navy-3);font-size:1rem;cursor:pointer}
+.gdel:hover{color:var(--gold-2)}
+.gempty{margin:0;font-size:.875rem;color:var(--on-navy-3);line-height:1.55}
+
+/* ---------- 탭바 · 토스트 ---------- */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--navy);border-top:1px solid rgba(194,160,92,.55);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -12px 30px -20px rgba(0,0,0,.6)}
+.tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:8px 2px;border:0;background:transparent;color:var(--on-navy-3);font-size:.8125rem;font-weight:700;cursor:pointer}
+.tabbar button svg{width:23px;height:23px}
+.tabbar button[aria-selected=true]{color:var(--gold-2)}
+.tabbar button:active{background:rgba(255,255,255,.05)}
+.toast{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translate(-50%,10px);z-index:60;max-width:calc(100vw - 36px);padding:12px 18px;border-radius:14px;background:var(--navy-3);color:var(--on-navy);border:1px solid var(--gold);font-size:.9375rem;font-weight:600;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease;box-shadow:0 14px 30px -14px rgba(0,0,0,.6)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 넓은 화면 ---------- */
+@media (min-width:760px){
+  main{padding-left:32px;padding-right:32px}
+  .map-grid{grid-template-columns:1fr 1fr;gap:16px}
+  .grid-2{grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  .cta-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .seg{max-width:620px}
+  .card{padding:26px 26px}
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important;scroll-behavior:auto !important}
+}
+.sample-note{margin:12px 0 0;padding:9px 13px;border-radius:12px;background:var(--gold-bg);border:1px solid var(--line-2);color:var(--gold-deep);font-size:.875rem;font-weight:700;line-height:1.5;display:inline-block}
+.foot .sample-note{display:block;margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<main id="app">
+
+  <!-- ============================================================
+       1. 에너지 (첫 화면)
+       ============================================================ -->
+  <section class="screen" id="screen-energy" role="tabpanel" aria-label="에너지">
+    <header class="hero">
+      <p class="date">2026년 12월 26일 토요일</p>
+      <p class="sample-note" role="note">※ 이 페이지는 실제 개인 데이터가 아닌 익명 체험용 샘플입니다.</p>
+      <h1 class="h1">기운 × 캘린더<br>5년 나침반</h1>
+      <p class="lede">연결된 Google 캘린더 8주를 자동으로 읽어, 기운(사주 오행·별자리)과 <b>맞물리는 일</b>과 <b>엇박자 나는 일</b>을 비춥니다.</p>
+    </header>
+
+    <section class="card" aria-labelledby="sum-h">
+      <div class="card-head">
+        <h2 class="h2" id="sum-h">캘린더 8주 요약</h2>
+        <span class="badge badge-data">데이터</span>
+      </div>
+      <p class="src">Google 캘린더 <b>예시 캘린더 (샘플 8주)</b> · 2026-11-01 ~ 12-26 (8주) · <b>61개 일정</b> 샘플 추출 (2026-12-26 기준)<br>반복 일정 30건 · 시간이 적힌 일정 22건 · 종일 39건</p>
+      <div class="chips" aria-label="패턴별 일정 수">
+        <span class="chip"><strong>가르침·강의</strong> 11</span>
+        <span class="chip"><strong>공동체·모임</strong> 11</span>
+        <span class="chip"><strong>운영·정기</strong> 25</span>
+        <span class="chip"><strong>관계·가족</strong> 8</span>
+        <span class="chip"><strong>회복·건강</strong> 3</span>
+        <span class="chip"><strong>배움·탐색</strong> 3</span>
+      </div>
+      <div class="subhead">
+        <span>주별 일정 수</span>
+        <span class="hint">주 평균 7.6건 · 주 평균 14.3시간(추정 점유)</span>
+      </div>
+      <div class="weekbars" id="weekbars" role="img" aria-label="주별 일정 수: 11월 1일 주 7건, 11월 8일 주 8건, 11월 15일 주 5건, 11월 22일 주 8건, 11월 29일 주 10건, 12월 6일 주 8건, 12월 13일 주 2건, 12월 20일 주 12건"></div>
+      <p class="thisweek"><span class="badge badge-data">이번 주</span>12/20~12/26 · 12건 — 운영·정기 8건, 배움·가족·회복·모임 각 1건</p>
+    </section>
+
+    <section class="card navy" aria-labelledby="ins-h">
+      <div class="insight-top">
+        <h2 class="eyebrow" id="ins-h">✦ 핵심 인사이트</h2>
+        <div class="conf"><strong id="conf-energy">68%</strong><span>확신도</span></div>
+      </div>
+      <ul class="insight-list">
+        <li><span class="il-k">시간 1위</span><span><em>가르침(화)</em> — 예시 원국에 없는 화를 채우는 자리</span></li>
+        <li><span class="il-k">건수 1위</span><span><em>운영·정기</em> 25건(41%) — 토와 금이 묶는 자리</span></li>
+        <li><span class="il-k">가장 얇음</span><span><em>회복·배움(수)</em> 주 2.9시간</span></li>
+      </ul>
+      <ul class="legend">
+        <li><span class="badge badge-data on-navy">데이터</span><span>8주 61건 · 가르침 11건 · 운영·정기 25건 · 회복+배움 6건</span></li>
+        <li><span class="badge badge-lens on-navy">렌즈</span><span>예시 원국 화 0 · 수 1 · 토 3 — 예시 대운(2026~2035)</span></li>
+        <li><span class="badge badge-guess on-navy">추측</span><span>2031년 그림은 지금 패턴의 연장선 예상</span></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="map-h">
+      <div class="sec-head">
+        <h2 class="h2" id="map-h">맞물림 · 엇박자</h2>
+        <span class="hint">기운(렌즈) × 캘린더(데이터)</span>
+      </div>
+      <div class="map-grid">
+
+        <article class="card mcard">
+          <div class="mcard-top">
+            <span class="verdict match">맞물림</span>
+            <h3 class="h3">가르침·강의 <span class="elem">火</span></h3>
+          </div>
+          <p class="mline"><span class="badge badge-data">데이터</span>8주 11건 · 주 3.8시간 · 점유 1위(26%)</p>
+          <p class="mtext">연속 강의 6회 · 특강 1회 · 워크숍 1회 · 집필 회의 2회 · 종강</p>
+          <p class="mlens"><span class="badge badge-lens">렌즈</span>예시 원국에 없는 화(火, 말·표현)를 캘린더가 실제로 채우는 유일한 통로. 예시 대운의 정인(공부·자격)·정관(공식 시스템)과 같은 방향.</p>
+        </article>
+
+        <article class="card mcard">
+          <div class="mcard-top">
+            <span class="verdict match">맞물림</span>
+            <h3 class="h3">공동체·모임 <span class="elem">土</span></h3>
+          </div>
+          <p class="mline"><span class="badge badge-data">데이터</span>8주 11건 · 주 2.7시간 · 총회 전후 6건</p>
+          <p class="mtext">단체 회의·준비·리허설·창립총회·정기 모임 6회 · 지역 모임 2회 · 교회 3회</p>
+          <p class="mlens"><span class="badge badge-lens">렌즈</span>토 3(그릇·책임)을 공식 시스템으로 굳히는 자리 — 예시 대운의 정관과 맞물림. 이미 넘치는 토이므로 새 판보다 연 그릇을 굳히는 데 쓸 때 맞물립니다.</p>
+        </article>
+
+        <article class="card mcard">
+          <div class="mcard-top">
+            <span class="verdict clash">엇박자</span>
+            <h3 class="h3">운영·정기 <span class="elem">土·金</span></h3>
+          </div>
+          <p class="mline"><span class="badge badge-data">데이터</span>8주 25건(41%) · 주 2.6시간 · 월말 23~26일 몰림</p>
+          <p class="mtext">정기 자금 일정 · 계산서 발행 · 급여일 · 생활 행정 — 항목명 없이 일반화</p>
+          <p class="mlens"><span class="badge badge-lens">렌즈</span>예시 원국에서 토 3·금 2가 이미 넘쳐 반복 날짜가 기운을 묶는 자리 — 예시 원국의 '묶이는' 결. 건수는 41%인데 한 건은 30분 안팎, 자주 일정표를 차지합니다.</p>
+        </article>
+
+        <article class="card mcard">
+          <div class="mcard-top">
+            <span class="verdict clash">엇박자</span>
+            <h3 class="h3">회복·배움 <span class="elem">水</span></h3>
+          </div>
+          <p class="mline"><span class="badge badge-data">데이터</span>회복·건강 3건 + 배움·탐색 3건 = 주 2.9시간</p>
+          <p class="mtext">휴식·수행 2회 · 치과 1회 · 자격시험 · 컨설팅 · 교육원 방문</p>
+          <p class="mlens"><span class="badge badge-lens">렌즈</span>수 1(쉼·깊은 공부)은 예시 원국에서 가장 얇고, 예시 대운이 정인(공부·자격)으로 채우려는 자리. 화를 채우는 강의가 타지 않으려면 수가 받쳐 줘야 합니다.</p>
+        </article>
+
+      </div>
+    </section>
+
+    <section class="grid-2" aria-label="기운 렌즈">
+      <article class="card" aria-labelledby="ohaeng-h">
+        <div class="card-head">
+          <h2 class="h2" id="ohaeng-h">오행 밸런스</h2>
+          <span class="badge badge-lens">렌즈</span>
+        </div>
+        <div class="radar" id="radar"></div>
+        <div class="chips center">
+          <span class="chip"><strong>토</strong> 3</span>
+          <span class="chip"><strong>금</strong> 2</span>
+          <span class="chip"><strong>목</strong> 2</span>
+          <span class="chip"><strong>수</strong> 1</span>
+          <span class="chip chip-zero"><strong>화</strong> 0</span>
+        </div>
+        <p class="note">예시 원국(체험용) — 토 3 · 금 2 · 목 2 · 수 1 · 화 0. (샘플 예시 원국 · 실제 분석 시 본인 생년월일시로 교체)</p>
+        <ul class="fills">
+          <li><span class="badge badge-data">데이터</span> <b>화</b> ← 가르침·강의 주 3.8시간 — 유일하게 채우는 화</li>
+          <li><b>수</b> ← 회복·배움 주 2.9시간 — 가장 얇은 수</li>
+          <li><b>토</b> ← 공동체·운영 주 5.3시간 — 이미 넘치는 토에 가장 많이</li>
+        </ul>
+      </article>
+
+      <article class="card" aria-labelledby="zodiac-h">
+        <div class="card-head">
+          <h2 class="h2" id="zodiac-h">별자리 · 예시 (체험용)</h2>
+          <span class="badge badge-lens">렌즈</span>
+        </div>
+        <p class="zodiac"><span class="zglyph" aria-hidden="true">♈</span>예시 별자리 · 불</p>
+        <p class="mtext">서양 별자리로는 불의 별자리 — 앞에서 시작하고 먼저 말하는 기질. 불은 빠르게 타오르는 만큼 쉼(수)이 없으면 연료가 먼저 닳습니다.</p>
+        <dl class="facts">
+          <div><dt>생년월일시</dt><dd>예시 생년월일시 (샘플 프로필)</dd></div>
+          <div><dt>띠</dt><dd>예시 원국 (체험용)</dd></div>
+          <div><dt>대운</dt><dd>예시 대운(2026~2035) — 정인(공부·자격) · 정관(공식 시스템)</dd></div>
+          <div><dt>2027</dt><dd>예시 해석 — 정화(말·콘텐츠) · 미토(정재)</dd></div>
+        </dl>
+        <p class="note">기질·리듬을 비추는 상징적 해석 렌즈입니다. 미래를 확정하지 않습니다.</p>
+      </article>
+    </section>
+
+    <div class="cta-row">
+      <button type="button" class="btn ghost" data-go="edit">패턴 손보기</button>
+      <button type="button" class="btn primary" data-go="money">돈·사업 시뮬레이터 →</button>
+    </div>
+
+    <footer class="foot">
+      <p><b>읽는 법</b> — <span class="badge badge-data">데이터</span> 캘린더에서 자동 추출한 실측 · <span class="badge badge-lens">렌즈</span> 생년월일시 기반 상징 해석 · <span class="badge badge-guess">추측</span> 2031년 예상.</p>
+      <p>사주·별자리는 기질과 리듬을 비추는 렌즈이며 미래 예언이 아닙니다. 정기 자금·행정 일정은 항목명 없이 '운영·정기'로 일반화했습니다.</p>
+      <p class="sample-note">※ 이 페이지는 실제 개인 데이터가 아닌 익명 체험용 샘플입니다.</p>
+    </footer>
+  </section>
+
+  <!-- ============================================================
+       2. 돈 · 사업 시뮬레이터
+       ============================================================ -->
+  <section class="screen" id="screen-money" role="tabpanel" aria-label="돈·사업 시뮬레이터" hidden>
+    <header class="page-head">
+      <p class="date">2단계 · 확장</p>
+      <h1 class="h1">돈 · 사업<br>시뮬레이터</h1>
+      <p class="lede">에너지 엇박자를 줄여 확보한 주당 시간을 <b>돈</b>(수익 구조·현금 여력)과 <b>사업</b>(강의·콘텐츠·브랜드·신사업)으로 옮기면 2031년 그림이 어떻게 달라지는지 보여 줍니다.</p>
+    </header>
+
+    <section class="card" aria-labelledby="sim1-h">
+      <div class="card-head">
+        <h2 class="h2" id="sim1-h">① 엇박자에서 시간 꺼내기</h2>
+        <span class="badge badge-data">데이터</span>
+      </div>
+      <p class="src">운영·정기 — 8주 25건, 주 약 2.6시간(추정). 반복 자금·행정을 한 달 두 번 블록으로 묶으면 그만큼이 새 시간이 됩니다.</p>
+      <div class="slide-row">
+        <label for="sim-dedicate">묶기 강도</label>
+        <input type="range" id="sim-dedicate" min="0" max="100" step="5" value="50" aria-label="묶기 강도" style="--fill:50%">
+        <output id="simv-dedicate" for="sim-dedicate">50%</output>
+      </div>
+      <p class="calc">확보 <b>주 <span id="saved-week">1.3</span>시간</b> → 5년 누적 <b><span id="saved-cum">333</span>시간</b></p>
+    </section>
+
+    <section class="card" aria-labelledby="sim2-h">
+      <div class="card-head">
+        <h2 class="h2" id="sim2-h">② 확보한 시간을 어디로</h2>
+        <span class="badge badge-guess">추측</span>
+      </div>
+
+      <div class="slide-row">
+        <label for="sim-money">돈</label>
+        <input type="range" id="sim-money" min="0" max="100" step="5" value="40" aria-label="돈 배분" style="--fill:40%">
+        <output id="simv-money" for="sim-money">40%</output>
+      </div>
+      <p class="hint2">수익 구조·현금 여력 — 회수·고정비·현금 흐름 정리</p>
+
+      <div class="slide-row">
+        <label for="sim-biz">사업</label>
+        <input type="range" id="sim-biz" min="0" max="100" step="5" value="45" aria-label="사업 배분" style="--fill:45%">
+        <output id="simv-biz" for="sim-biz">45%</output>
+      </div>
+      <p class="hint2">강의·콘텐츠·브랜드·신사업 — 콘텐츠 제작, 강의 상품화</p>
+
+      <div class="slide-row">
+        <label for="sim-rest">회복</label>
+        <input type="range" id="sim-rest" min="0" max="100" step="5" value="15" aria-label="회복 배분" style="--fill:15%">
+        <output id="simv-rest" for="sim-rest">15%</output>
+      </div>
+      <p class="hint2">쉼·수행·공부 — 수(水)를 채우는 시간</p>
+
+      <div class="allocbar" aria-hidden="true"><span id="alloc-money" style="width:40%"></span><span id="alloc-biz" style="width:45%"></span><span id="alloc-rest" style="width:15%"></span></div>
+      <p class="hint2 center">실제 배분 <b id="share-money">40%</b> · <b id="share-biz">45%</b> · <b id="share-rest">15%</b> (자동 정규화)</p>
+    </section>
+
+    <section class="card navy" aria-labelledby="sim3-h">
+      <div class="card-head">
+        <h2 class="h2" id="sim3-h">③ 2031년 그림</h2>
+        <span class="badge badge-guess on-navy">추측</span>
+      </div>
+      <p class="bigline" id="sim-line">2031년 — 주당 1.3시간씩 5년 동안 150시간이 강의·콘텐츠로 흘러, 가르침·강의가 이름으로 찾아지는 수익 기둥 하나가 됩니다.</p>
+      <div class="stats">
+        <div class="stat"><span>주당 확보</span><strong id="st-week">1.3</strong><em>시간</em></div>
+        <div class="stat"><span>5년 누적</span><strong id="st-cum">333</strong><em>시간</em></div>
+        <div class="stat"><span>콘텐츠·강의 모듈</span><strong id="st-mod">15</strong><em>개</em></div>
+        <div class="stat"><span>수익 구조 점검</span><strong id="st-cash">17</strong><em>회</em></div>
+        <div class="stat"><span>회복</span><strong id="st-rest">6</strong><em>일</em></div>
+        <div class="stat"><span>현금 여력 지수</span><strong id="st-index">110</strong><em>100 기준</em></div>
+      </div>
+      <h3 class="h3 on-navy-h">2031년 주간 시간 배분</h3>
+      <div class="dbars" id="sim-bars"></div>
+      <details class="assume">
+        <summary>이 숫자의 가정 보기</summary>
+        <ul>
+          <li>운영·정기 주 2.56시간(8주 20.5시간 ÷ 8) × 묶기 강도 = 확보 시간</li>
+          <li>1년 52주 · 5년 = 260주</li>
+          <li>사업 10시간 = 콘텐츠·강의 모듈 1개 · 돈 8시간 = 수익 구조 점검 1회 · 회복 8시간 = 하루</li>
+          <li>현금 여력 지수 = 100 + 수익 구조 누적 시간 ÷ 13</li>
+          <li>확보한 시간을 고른 비율로 나눈 모형값이며, 매출 예측이 아닙니다.</li>
+        </ul>
+      </details>
+    </section>
+
+    <div class="cta-row">
+      <button type="button" class="btn ghost" data-go="energy">← 에너지로</button>
+      <button type="button" class="btn primary" data-go="future">5년 뒤 시나리오 →</button>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       3. 2031년 시나리오 (A / B / C)
+       ============================================================ -->
+  <section class="screen" id="screen-future" role="tabpanel" aria-label="2031년 시나리오" hidden>
+    <header class="page-head">
+      <p class="date">5년 뒤 · 2031년</p>
+      <h1 class="h1">2031년 시나리오</h1>
+      <p class="lede">수정한 비중과 추가한 목표, 돈·사업 배분이 모두 반영됩니다. A·B·C를 눌러 비교해 보세요.</p>
+    </header>
+
+    <div class="seg" id="scn-seg" role="tablist" aria-label="시나리오 선택">
+      <button type="button" role="tab" data-scn="A" aria-selected="true"><b>A</b><span>지금 패턴 유지</span></button>
+      <button type="button" role="tab" data-scn="B" aria-selected="false"><b>B</b><span>리듬·목표 반영</span></button>
+      <button type="button" role="tab" data-scn="C" aria-selected="false"><b>C</b><span>회복·균형 중심</span></button>
+    </div>
+
+    <section class="card" aria-live="polite">
+      <div class="scn-top">
+        <div>
+          <h2 class="h2" id="scn-title">A · 지금 패턴 유지</h2>
+          <p class="scn-sub" id="scn-sub">수정한 현재 비중 그대로 5년을 이어간 그림</p>
+        </div>
+        <div class="conf on-paper"><strong id="scn-conf">68%</strong><span>확신도</span></div>
+      </div>
+      <p class="scn-line"><span class="badge badge-guess">추측</span><span id="scn-line"></span></p>
+      <h3 class="h3 gap">예상 주간 시간 배분</h3>
+      <div class="dbars" id="scn-bars"></div>
+      <p class="scn-note" id="scn-note"></p>
+      <div class="chips" id="scn-keys"></div>
+    </section>
+
+    <div class="cta-row">
+      <button type="button" class="btn ghost" data-go="edit">패턴 다시 수정하기</button>
+      <button type="button" class="btn primary" data-go="energy">에너지로</button>
+    </div>
+
+    <footer class="foot">
+      <p>이 화면은 캘린더 패턴(데이터)과 사주·별자리 상징(렌즈)을 바탕으로 한 예상(추측)이며, 확정된 미래가 아닙니다.</p>
+      <p class="sample-note">※ 이 페이지는 실제 개인 데이터가 아닌 익명 체험용 샘플입니다.</p>
+    </footer>
+  </section>
+
+  <!-- ============================================================
+       4. 패턴 수정하기
+       ============================================================ -->
+  <section class="screen" id="screen-edit" role="tabpanel" aria-label="패턴 수정" hidden>
+    <header class="page-head">
+      <p class="date">손보기</p>
+      <h1 class="h1">패턴 수정하기</h1>
+      <p class="lede">잘못 읽은 패턴은 빼고, 하고 싶은 것은 더하세요. <b>고칠 때마다 인사이트와 확신도가 바로 다시 계산됩니다.</b></p>
+    </header>
+
+    <p class="confstrip">현재 확신도 <b id="edit-conf">68%</b> · 중심 패턴은 <b id="edit-center">가르침·강의</b><span id="edit-goals"></span></p>
+
+    <div id="pat-list" class="pat-list"></div>
+
+    <section class="card navy goal-card" aria-labelledby="goal-h">
+      <h2 class="h2 on-navy-h" id="goal-h">하고 싶은 것 추가</h2>
+      <p class="goal-sub">추가하면 B 시나리오(리듬·목표 반영)의 차트와 키워드에 바로 반영됩니다.</p>
+      <label class="sr" for="goal-text">하고 싶은 것</label>
+      <input type="text" id="goal-text" class="ginput" maxlength="60" placeholder="예: 바다수영 월 1회, AI 콘텐츠 만들기" autocomplete="off">
+      <div class="chips" id="goal-cats" role="group" aria-label="카테고리 선택"></div>
+      <div class="slide-row">
+        <label for="goal-hours">주당 희망</label>
+        <input type="range" id="goal-hours" min="1" max="12" step="1" value="3" aria-label="주당 희망 시간" style="--fill:18%">
+        <output id="goalv-hours" for="goal-hours">3시간</output>
+      </div>
+      <button type="button" class="btn gold full" id="goal-add">＋ 목록에 추가</button>
+      <ul class="goals" id="goal-list"></ul>
+    </section>
+
+    <div class="cta-row">
+      <button type="button" class="btn ghost" data-go="energy">← 에너지로</button>
+      <button type="button" class="btn primary" data-go="future">수정 반영된 5년 뒤 보기 →</button>
+    </div>
+  </section>
+
+</main>
+
+<nav class="tabbar" role="tablist" aria-label="화면 이동">
+  <button type="button" role="tab" data-tab="energy" aria-selected="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/></svg>
+    <span>에너지</span>
+  </button>
+  <button type="button" role="tab" data-tab="money" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+    <span>돈·사업</span>
+  </button>
+  <button type="button" role="tab" data-tab="future" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>
+    <span>5년 뒤</span>
+  </button>
+  <button type="button" role="tab" data-tab="edit" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 5l4 4"/></svg>
+    <span>수정</span>
+  </button>
+</nav>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     작은 도우미
+     ============================================================ */
+  function $(id) { return document.getElementById(id); }
+  function clamp100(v) { return Math.max(0, Math.min(100, Math.round(v))); }
+  function num(v, d) { var n = typeof v === 'number' ? v : parseFloat(v); return isFinite(n) ? n : d; }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmt1(v) { return (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, ''); }
+  function LSget(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function LSset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function LSdel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function SSget(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function SSset(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  /* ============================================================
+     데이터 (2026-12-26 Google 캘린더 예시 캘린더 (샘플 8주) 자동 추출)
+     2026-11-01 ~ 2026-12-26 (8주) · 61개 일정
+     민감한 금융 항목은 '운영·정기'로 합쳐 일반화했다.
+     ============================================================ */
+  var CAL = {
+    range: '2026-11-01 ~ 12-26',
+    weeks: 8,
+    total: 61,
+    recurring: 30,
+    timed: 22,
+    allday: 39,
+    weekLabels: ['11/1', '11/8', '11/15', '11/22', '11/29', '12/6', '12/13', '12/20'],
+    weekCounts: [7, 8, 5, 8, 10, 8, 2, 12],
+    weekHours: [7.5, 26.5, 13.0, 19.5, 12.0, 18.6, 1.5, 8.0]
+  };
+
+  /* 8주 추정 점유 시간 ÷ 8 (주당) */
+  var BASE_H = { teach: 3.75, community: 2.69, ops: 2.56, rest: 2.13, learn: 0.75, family: 2.46 };
+
+  /* 패턴 정의 — weight: 기본 비중(0~100) */
+  var PATTERNS = [
+    {
+      id: 'teach', name: '가르침·강의', elem: '火', verdict: 'match', verdictLabel: '맞물림',
+      weight: 88,
+      dataLine: '8주 11건 · 주 3.8시간 · 점유 1위(26%)',
+      items: '연속 강의 6회 · 특강 1회 · 워크숍 1회 · 집필 회의 2회 · 종강',
+      lensLine: '예시 원국에 없는 화(火 — 말·표현)를 캘린더가 실제로 채우는 유일한 통로. 예시 대운의 정인(공부·자격)·정관(공식 시스템)과 같은 방향.',
+      keys: ['연속 강의', '특강'],
+      sug: { text: '연속 강의를 콘텐츠로 이어 붙일까요?', w: 96, why: '연속 강의가 6주째 흐르고 있어, 한 번 콘텐츠로 남기면 5년 뒤 이름으로 찾아지는 강의가 됩니다.' }
+    },
+    {
+      id: 'community', name: '공동체·모임', elem: '土', verdict: 'match', verdictLabel: '맞물림',
+      weight: 82,
+      dataLine: '8주 11건 · 주 2.7시간 · 총회 전후 6건',
+      items: '단체 회의·준비·리허설·창립총회·정기 모임 6회 · 지역 모임 2회 · 교회 3회',
+      lensLine: '토 3(그릇·책임)을 공식 시스템으로 굳히는 자리 — 예시 대운의 정관과 맞물림. 이미 넘치는 토이므로 새 판보다 연 그릇을 굳히는 데 쓸 때 맞물립니다.',
+      keys: ['협동조합', '지역 모임', '교회 모임'],
+      sug: { text: '협동조합은 월 1회 정기 모임으로 굳힐까요?', w: 92, why: '창립총회를 마쳤으니 준비·리허설 블록을 정기 모임 하나로 모으면 토의 무게가 줄어듭니다.' }
+    },
+    {
+      id: 'ops', name: '운영·정기', elem: '土·金', verdict: 'clash', verdictLabel: '엇박자',
+      weight: 70,
+      dataLine: '8주 25건(41%) · 주 2.6시간 · 월말 23~26일 몰림',
+      items: '정기 자금 일정 · 계산서 발행 · 급여일 · 생활 행정 — 항목명 없이 일반화',
+      lensLine: "예시 원국에서 토 3·금 2가 이미 넘쳐 반복 날짜가 기운을 묶는 자리 — 예시 원국의 '묶이는' 결. 건수는 41%인데 한 건은 30분 안팎.",
+      keys: ['정기 자금 리듬'],
+      sug: { text: '정기 자금 일정을 월 2회 블록으로 묶을까요?', w: 42, why: '월말 23~26일에 몰린 반복 일정을 두 날로 합치면 한 달에 3~4시간의 여백이 생깁니다.' }
+    },
+    {
+      id: 'rest', name: '회복·건강', elem: '水', verdict: 'clash', verdictLabel: '엇박자',
+      weight: 48,
+      dataLine: '8주 3건 · 주 2.1시간',
+      items: '휴식·수행 2회 · 치과 1회',
+      lensLine: '수 1(쉼·깊은 공부)은 예시 원국에서 가장 얇은 기운. 휴식·수행 두 번이 거의 전부입니다.',
+      keys: ['휴식·수행'],
+      sug: { text: '회복·수행을 주 1회 고정 블록으로 올릴까요?', w: 82, why: '8주에 휴식·수행 2회뿐이라 주간 리듬에는 거의 비어 있습니다. 주 1회 고정하면 수가 일정에 박힙니다.' }
+    },
+    {
+      id: 'learn', name: '배움·탐색', elem: '水', verdict: 'clash', verdictLabel: '엇박자',
+      weight: 55,
+      dataLine: '8주 3건 · 주 0.8시간',
+      items: '자격시험 · 컨설팅 · 교육원 방문',
+      lensLine: '예시 대운의 정인(공부·자격)이 직접 들어오는 자리. 주 0.8시간으로는 대운의 문이 반쯤만 열려 있습니다.',
+      keys: ['깊은 공부', '자격 공부'],
+      sug: { text: '배움·탐색을 주 1회 정규 학습으로 올릴까요?', w: 80, why: '8주에 3건뿐 — 상담·전공 공부가 자격으로 이어지려면 주 1회 고정이 필요합니다.' }
+    },
+    {
+      id: 'family', name: '관계·가족', elem: '木', verdict: 'calm', verdictLabel: '균형',
+      weight: 78,
+      dataLine: '8주 8건 · 주 2.5시간',
+      items: '가족 모임 · 기념일 · 지인 행사 · 국내 이동 · 생활 일정 2건',
+      lensLine: '목 2(성장·연결)와 불의 별자리 직진이 사람을 챙기는 쪽으로 드러나는 자리 — 얇지도 넘치지도 않은 균형.',
+      keys: ['가족 기념일'],
+      sug: { text: '관계·가족 일정은 지금 결대로 둘까요?', w: 84, why: '8주 8건, 주 2.5시간 — 얇지도 넘치지도 않습니다. 이 결을 지키는 쪽을 추천합니다.' }
+    }
+  ];
+
+  var DIST_ORDER = ['teach', 'community', 'ops', 'rest', 'learn', 'family', 'money', 'biz', 'free'];
+  var NAMES = {
+    teach: '가르침·강의', community: '공동체·모임', ops: '운영·정기', rest: '회복·건강', learn: '배움·탐색',
+    family: '관계·가족', money: '돈·수익 구조', biz: '사업·콘텐츠', free: '여백·휴식'
+  };
+  var DCOL = {
+    teach: '#c2a05c', community: '#5b7ba5', ops: '#9a8f7a', rest: '#7fa08a', learn: '#a581b8',
+    family: '#c48b7a', money: '#5f8a8a', biz: '#d4a94f', free: '#d8d0bf'
+  };
+  var CAT2ID = {
+    '가르침·강의': 'teach', '공동체·모임': 'community', '운영·정기': 'ops',
+    '회복·건강': 'rest', '배움·탐색': 'learn', '관계·가족': 'family'
+  };
+  var GOAL_CATS = ['가르침·강의', '공동체·모임', '운영·정기', '회복·건강', '배움·탐색', '관계·가족'];
+  var SCN_META = {
+    A: { title: 'A · 지금 패턴 유지', sub: '수정한 현재 비중 그대로 5년을 이어간 그림' },
+    B: { title: 'B · 리듬·목표 반영', sub: '수정과 추가한 목표, 돈·사업 배분이 중심이 된 그림' },
+    C: { title: 'C · 회복·균형 중심', sub: '덜어내고 여백을 먼저 지킨 그림' }
+  };
+  var TABS = ['energy', 'money', 'future', 'edit'];
+
+  var S = null;
+
+  function pById(id) {
+    for (var i = 0; i < PATTERNS.length; i++) if (PATTERNS[i].id === id) return PATTERNS[i];
+    return null;
+  }
+
+  /* ============================================================
+     상태 불러오기 (저장값이 없을 때만 기본값 — 로드 시 덮어쓰지 않음)
+     ============================================================ */
+  function loadState() {
+    var pats = {};
+    PATTERNS.forEach(function (p) {
+      pats[p.id] = {
+        weight: clamp100(num(LSget('fc.pat.' + p.id + '.weight'), p.weight)),
+        ok: LSget('fc.pat.' + p.id + '.ok') === '1',
+        off: LSget('fc.pat.' + p.id + '.off') === '1'
+      };
+    });
+    var sim = {
+      dedicate: clamp100(num(LSget('fc.sim.dedicate'), 50)),
+      money: clamp100(num(LSget('fc.sim.money'), 40)),
+      biz: clamp100(num(LSget('fc.sim.biz'), 45)),
+      rest: clamp100(num(LSget('fc.sim.rest'), 15))
+    };
+    var goals = [];
+    var order = [];
+    try { order = JSON.parse(LSget('fc.goals.order') || '[]'); } catch (e) { order = []; }
+    if (Object.prototype.toString.call(order) === '[object Array]') {
+      order.forEach(function (id) {
+        if (typeof id !== 'string') return;
+        var raw = LSget('fc.goal.' + id);
+        if (!raw) return;
+        try {
+          var g = JSON.parse(raw);
+          if (g && typeof g.text === 'string' && g.text) {
+            goals.push({
+              id: id,
+              text: String(g.text).slice(0, 80),
+              cat: CAT2ID[g.cat] ? g.cat : '배움·탐색',
+              hours: Math.max(1, Math.min(12, Math.round(num(g.hours, 3))))
+            });
+          }
+        } catch (e) {}
+      });
+    }
+    var scn = SSget('fc.ui.scn');
+    if (scn !== 'A' && scn !== 'B' && scn !== 'C') scn = 'A';
+    return { pats: pats, sim: sim, goals: goals, scn: scn, goalCat: '배움·탐색' };
+  }
+
+  /* ============================================================
+     계산
+     ============================================================ */
+  function confidence() {
+    var active = PATTERNS.filter(function (p) { return !S.pats[p.id].off; });
+    if (!active.length) return 18;
+    var sum = 0;
+    active.forEach(function (p) { sum += S.pats[p.id].weight; });
+    var avg = sum / active.length;
+    var okN = active.filter(function (p) { return S.pats[p.id].ok; }).length;
+    var offN = PATTERNS.length - active.length;
+    var val = 46 + avg * 0.32 + okN * 4 + Math.min(S.goals.length, 4) * 2 - offN * 6;
+    return Math.round(Math.max(22, Math.min(96, val)));
+  }
+
+  function weightedHours() {
+    var h = {};
+    PATTERNS.forEach(function (p) {
+      var st = S.pats[p.id];
+      h[p.id] = st.off ? 0 : BASE_H[p.id] * st.weight / 100;
+    });
+    return h;
+  }
+
+  function topPattern() {
+    var best = null, bv = -1;
+    PATTERNS.forEach(function (p) {
+      if (S.pats[p.id].off) return;
+      var v = BASE_H[p.id] * S.pats[p.id].weight / 100;
+      if (v > bv) { bv = v; best = p; }
+    });
+    return best;
+  }
+
+  function simCalc() {
+    var sim = S.sim;
+    var total = sim.money + sim.biz + sim.rest;
+    if (total <= 0) total = 1;
+    var sh = { money: sim.money / total, biz: sim.biz / total, rest: sim.rest / total };
+    var saved = BASE_H.ops * sim.dedicate / 100;
+    var cum = saved * 52 * 5;
+    var moneyH = cum * sh.money, bizH = cum * sh.biz, restH = cum * sh.rest;
+    return {
+      saved: saved, cum: cum, sh: sh, moneyH: moneyH, bizH: bizH, restH: restH,
+      modules: Math.round(bizH / 10),
+      reviews: Math.round(moneyH / 8),
+      restDays: Math.round(restH / 8),
+      index: 100 + Math.round(moneyH / 13)
+    };
+  }
+
+  /* 시나리오별 주간 시간 배분 */
+  function distFor(scn) {
+    var h = weightedHours();
+    if (scn === 'A') return h;
+
+    if (scn === 'C') {
+      var freed = h.teach * 0.15 + h.community * 0.15 + h.ops * 0.40;
+      var restTarget = Math.max(h.rest, BASE_H.rest * 0.8);
+      var restAdd = restTarget - h.rest;
+      return {
+        teach: h.teach * 0.85,
+        community: h.community * 0.85,
+        ops: h.ops * 0.60,
+        rest: restTarget,
+        learn: h.learn * 1.2,
+        family: h.family,
+        free: Math.max(0, freed - restAdd)
+      };
+    }
+
+    /* B — 수정 비중 + 추가 목표 + 돈·사업 배분 */
+    var g = { teach: 0, community: 0, ops: 0, rest: 0, learn: 0, family: 0 };
+    S.goals.forEach(function (goal) {
+      var id = CAT2ID[goal.cat] || 'learn';
+      g[id] += goal.hours;
+    });
+    var sim = simCalc();
+    var savedB = Math.min(sim.saved, h.ops + g.ops);
+    return {
+      teach: h.teach + g.teach,
+      community: h.community + g.community,
+      ops: Math.max(0, h.ops + g.ops - savedB),
+      rest: h.rest + g.rest + savedB * sim.sh.rest,
+      learn: h.learn + g.learn,
+      family: h.family + g.family,
+      money: savedB * sim.sh.money,
+      biz: savedB * sim.sh.biz
+    };
+  }
+
+  /* 돈·사업 화면용 — 캘린더 실측(추정) 기준에 시뮬레이터 반영 */
+  function distSim() {
+    var sim = simCalc();
+    var h = {};
+    PATTERNS.forEach(function (p) { h[p.id] = BASE_H[p.id]; });
+    h.ops = Math.max(0, BASE_H.ops - sim.saved);
+    h.rest = BASE_H.rest + sim.saved * sim.sh.rest;
+    h.money = sim.saved * sim.sh.money;
+    h.biz = sim.saved * sim.sh.biz;
+    return h;
+  }
+
+  /* ============================================================
+     그리기 — 주별 막대
+     ============================================================ */
+  function renderWeekBars() {
+    var host = $('weekbars');
+    if (!host) return;
+    var max = 13;
+    var html = '';
+    CAL.weekLabels.forEach(function (lab, i) {
+      var c = CAL.weekCounts[i];
+      var pct = Math.max(6, Math.round(c / max * 100));
+      var cur = (i === CAL.weekCounts.length - 1);
+      html += '<div class="wcol' + (cur ? ' cur' : '') + '" title="' + lab + ' 주 · ' + c + '건 · ' + CAL.weekHours[i] + '시간">' +
+        '<span class="wnum">' + c + '</span>' +
+        '<span class="wtrack"><span class="wfill" style="height:' + pct + '%"></span></span>' +
+        '<span class="wlab">' + lab + '</span></div>';
+    });
+    host.innerHTML = html;
+  }
+
+  /* ============================================================
+     그리기 — 오행 레이더 (예시 원국 8글자: 목2 화0 토3 금2 수1)
+     ============================================================ */
+  function renderRadar() {
+    var host = $('radar');
+    if (!host) return;
+    var vals = [['목', 2], ['화', 0], ['토', 3], ['금', 2], ['수', 1]];
+    var cx = 150, cy = 138, R = 90, n = 5, maxV = 3;
+    function pt(i, r) {
+      var ang = -Math.PI / 2 + i * 2 * Math.PI / n;
+      return [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
+    }
+    var html = '<svg viewBox="0 0 300 282" role="img" aria-label="오행 밸런스: 목 2, 화 0, 토 3, 금 2, 수 1 — 예시 원국 8글자 기준">';
+    [1, 2, 3].forEach(function (g) {
+      var pts = [];
+      for (var i = 0; i < n; i++) { var p = pt(i, R * g / maxV); pts.push(p[0].toFixed(1) + ',' + p[1].toFixed(1)); }
+      html += '<polygon class="rgrid" points="' + pts.join(' ') + '"/>';
+    });
+    for (var i = 0; i < n; i++) {
+      var sp = pt(i, R);
+      html += '<line class="rspoke" x1="' + cx + '" y1="' + cy + '" x2="' + sp[0].toFixed(1) + '" y2="' + sp[1].toFixed(1) + '"/>';
+    }
+    var shape = [];
+    for (var j = 0; j < n; j++) {
+      var q = pt(j, R * vals[j][1] / maxV);
+      shape.push(q[0].toFixed(1) + ',' + q[1].toFixed(1));
+    }
+    html += '<polygon class="rshape" points="' + shape.join(' ') + '"/>';
+    for (var k = 0; k < n; k++) {
+      var v = vals[k][1];
+      var dp = pt(k, R * v / maxV);
+      if (v > 0) html += '<circle class="rdot" cx="' + dp[0].toFixed(1) + '" cy="' + dp[1].toFixed(1) + '" r="4.5"/>';
+      var lp = pt(k, R + 26);
+      html += '<text class="rlab' + (v === 0 ? ' zero' : '') + '" x="' + lp[0].toFixed(1) + '" y="' + (lp[1] + 6).toFixed(1) + '" text-anchor="middle">' + vals[k][0] + ' ' + v + '</text>';
+    }
+    html += '</svg>';
+    host.innerHTML = html;
+  }
+
+  /* ============================================================
+     그리기 — 시간 배분 막대
+     ============================================================ */
+  function renderDistBars(el, h, base) {
+    if (!el) return;
+    var keys = DIST_ORDER.filter(function (k) { return (h[k] || 0) > 0.049; });
+    if (!keys.length) {
+      el.innerHTML = '<p class="empty">표시할 시간이 없습니다. 패턴 수정에서 비중을 올려 보세요.</p>';
+      return;
+    }
+    var max = 0;
+    keys.forEach(function (k) {
+      if (h[k] > max) max = h[k];
+      if (base && (base[k] || 0) > max) max = base[k];
+    });
+    var html = '';
+    keys.forEach(function (k) {
+      var v = h[k];
+      var pct = Math.max(5, Math.round(v / max * 100));
+      var valTxt = fmt1(v) + '시간';
+      if (base && base[k] != null && Math.abs((base[k] || 0) - v) >= 0.05) {
+        valTxt = fmt1(base[k] || 0) + ' → ' + fmt1(v) + '시간';
+      }
+      html += '<div class="brow"><span class="blabel">' + NAMES[k] + '</span>' +
+        '<span class="btrack"><span class="bfill" style="width:' + pct + '%;background:' + DCOL[k] + '"></span></span>' +
+        '<span class="bval">' + valTxt + '</span></div>';
+    });
+    el.innerHTML = html;
+  }
+
+  /* ============================================================
+     돈·사업 시뮬레이터
+     ============================================================ */
+  function syncSimInputs() {
+    ['dedicate', 'money', 'biz', 'rest'].forEach(function (k) {
+      var el = $('sim-' + k);
+      if (!el) return;
+      el.value = S.sim[k];
+      el.style.setProperty('--fill', S.sim[k] + '%');
+      var out = $('simv-' + k);
+      if (out) out.textContent = S.sim[k] + '%';
+    });
+  }
+
+  function renderSimOutputs() {
+    var c = simCalc();
+    $('saved-week').textContent = fmt1(c.saved);
+    $('saved-cum').textContent = Math.round(c.cum).toLocaleString('ko-KR');
+    $('alloc-money').style.width = (c.sh.money * 100).toFixed(1) + '%';
+    $('alloc-biz').style.width = (c.sh.biz * 100).toFixed(1) + '%';
+    $('alloc-rest').style.width = (c.sh.rest * 100).toFixed(1) + '%';
+    $('share-money').textContent = Math.round(c.sh.money * 100) + '%';
+    $('share-biz').textContent = Math.round(c.sh.biz * 100) + '%';
+    $('share-rest').textContent = Math.round(c.sh.rest * 100) + '%';
+    $('st-week').textContent = fmt1(c.saved);
+    $('st-cum').textContent = Math.round(c.cum).toLocaleString('ko-KR');
+    $('st-mod').textContent = c.modules;
+    $('st-cash').textContent = c.reviews;
+    $('st-rest').textContent = c.restDays;
+    $('st-index').textContent = c.index;
+
+    var top = topPattern();
+    var line;
+    if (c.saved < 0.05) {
+      line = '묶기 강도가 0이면 확보되는 시간이 없습니다. ①의 슬라이더를 올려 보세요.';
+    } else if (c.sh.biz >= c.sh.money && c.sh.biz >= c.sh.rest) {
+      line = '2031년 — 주당 ' + fmt1(c.saved) + '시간씩 5년 동안 ' + Math.round(c.bizH).toLocaleString('ko-KR') + '시간이 강의·콘텐츠로 흘러, ' + (top ? top.name : '가르침·강의') + '가 이름으로 찾아지는 수익 기둥 하나가 됩니다.';
+    } else if (c.sh.money >= c.sh.rest) {
+      line = '2031년 — 주당 ' + fmt1(c.saved) + '시간이 수익 구조로 흘러, 달력에 적힌 정기 일정 대신 손에 쥐는 현금이 먼저 보입니다.';
+    } else {
+      line = '2031년 — 주당 ' + fmt1(c.saved) + '시간이 회복으로 흘러, 가르침을 오래 이어 가는 리듬이 먼저 자리 잡습니다.';
+    }
+    $('sim-line').textContent = line;
+
+    var base = {};
+    PATTERNS.forEach(function (p) { base[p.id] = BASE_H[p.id]; });
+    base.money = 0;
+    base.biz = 0;
+    renderDistBars($('sim-bars'), distSim(), base);
+  }
+
+  /* ============================================================
+     2031년 시나리오
+     ============================================================ */
+  function scnLine(scn, d) {
+    var top = topPattern();
+    if (scn === 'A') {
+      if (!top) return '패턴이 모두 비워진 상태입니다. 패턴 수정에서 하나부터 다시 채워 보세요.';
+      var s = "지금 패턴을 그대로 5년 이어가면, 2031년의 당신은 '" + top.name + "'(주 " + fmt1(BASE_H[top.id] * S.pats[top.id].weight / 100) + '시간)이 중심이 된 사람일 가능성이 높습니다.';
+      var ops = d.ops || 0, rl = (d.rest || 0) + (d.learn || 0);
+      if (ops > 0.05) s += ' 운영·정기는 주 ' + fmt1(ops) + '시간으로 남아 있고, 회복·배움은 주 ' + fmt1(rl) + '시간입니다.';
+      return s;
+    }
+    if (scn === 'C') {
+      return '운영·정기·모임을 덜어내고 회복·배움(수)을 먼저 지킨 2031년 — 운영·정기 ' + fmt1(d.ops || 0) + '시간, 회복·배움 ' + fmt1((d.rest || 0) + (d.learn || 0)) + '시간, 여백 ' + fmt1(d.free || 0) + '시간. 규모보다 지속을 고른 그림입니다.';
+    }
+    var c = simCalc();
+    var last = S.goals[S.goals.length - 1];
+    if (last) {
+      return "지금 패턴 위에 '" + last.text + "'(주 " + last.hours + '시간)이 얹히고, 확보한 주 ' + fmt1(c.saved) + '시간이 돈·사업으로 옮겨진 2031년 — ' + (top ? top.name : '가르침·강의') + '의 강점이 새 수익 기둥과 만납니다.';
+    }
+    if (c.saved > 0.05) {
+      return '추가한 목표는 아직 없고, 돈·사업 시뮬레이터의 배분(주 ' + fmt1(c.saved) + '시간 → 사업 ' + fmt1(c.saved * c.sh.biz) + ' · 돈 ' + fmt1(c.saved * c.sh.money) + ' · 회복 ' + fmt1(c.saved * c.sh.rest) + '시간)만 반영된 2031년입니다. 패턴 수정에서 하고 싶은 것을 더하면 B가 달라집니다.';
+    }
+    return '아직 추가한 목표가 없고 묶기 강도도 0입니다. 패턴 수정에서 하고 싶은 것을 더하거나, 돈·사업 시뮬레이터의 묶기 강도를 올리면 B가 달라집니다.';
+  }
+
+  function scnNote(scn) {
+    if (scn === 'A') return '수정한 비중 그대로 — 캘린더 8주에서 읽은 주당 시간에 비중만 곱한 값입니다.';
+    if (scn === 'C') return '운영·정기 60%, 가르침·공동체 85%, 회복 최소 유지, 덜어낸 시간은 여백으로 옮겼습니다.';
+    var parts = [];
+    if (S.goals.length) parts.push('추가한 목표 ' + S.goals.length + '개');
+    var c = simCalc();
+    if (c.saved > 0.05) parts.push('시뮬레이터 배분 주 ' + fmt1(c.saved) + '시간');
+    if (!parts.length) return '아직 반영된 수정이 없습니다. 패턴 수정에서 목표를 더하거나 시뮬레이터를 움직여 보세요.';
+    return parts.join(' · ') + '이 반영되어 있습니다.';
+  }
+
+  function scenarioKeys(scn) {
+    if (scn === 'C') return ['여백', '회복', '선택과 집중'];
+    if (scn === 'B') {
+      var out = [];
+      S.goals.forEach(function (g) { out.push(g.text); });
+      var c = simCalc();
+      if (c.sh.biz >= c.sh.money && c.sh.biz >= c.sh.rest) out.push('사업·콘텐츠');
+      else if (c.sh.money >= c.sh.rest) out.push('돈·수익 구조');
+      else out.push('회복 리듬');
+      if (out.length < 2) out.push('리듬 조정');
+      return out.slice(0, 6);
+    }
+    var ks = [];
+    PATTERNS.forEach(function (p) {
+      var st = S.pats[p.id];
+      if (!st.off && st.weight >= 55) {
+        p.keys.forEach(function (k) { if (ks.indexOf(k) < 0) ks.push(k); });
+      }
+    });
+    return ks.length ? ks.slice(0, 8) : ['여백', '회복'];
+  }
+
+  function renderScenario() {
+    var scn = S.scn;
+    var btns = document.querySelectorAll('#scn-seg button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-selected', btns[i].getAttribute('data-scn') === scn ? 'true' : 'false');
+    }
+    $('scn-title').textContent = SCN_META[scn].title;
+    $('scn-sub').textContent = SCN_META[scn].sub;
+    var baseConf = confidence();
+    var scnConf = scn === 'B' ? Math.min(96, baseConf + S.goals.length * 2)
+      : (scn === 'C' ? Math.max(20, baseConf - 6) : baseConf);
+    $('scn-conf').textContent = scnConf + '%';
+    var d = distFor(scn);
+    renderDistBars($('scn-bars'), d);
+    $('scn-line').textContent = scnLine(scn, d);
+    $('scn-note').textContent = scnNote(scn);
+    var keys = scenarioKeys(scn);
+    $('scn-keys').innerHTML = keys.map(function (k) {
+      return '<span class="chip hash">#' + esc(k) + '</span>';
+    }).join('');
+  }
+
+  /* ============================================================
+     패턴 수정 목록
+     ============================================================ */
+  function renderPatterns() {
+    var host = $('pat-list');
+    if (!host) return;
+    var html = '';
+    PATTERNS.forEach(function (p) {
+      var st = S.pats[p.id];
+      var off = st.off;
+      var stateBadge = off
+        ? '<span class="badge badge-off">제외됨</span>'
+        : (st.ok ? '<span class="badge badge-ok">✓ 맞아요</span>' : '<span class="verdict ' + p.verdict + '">' + p.verdictLabel + '</span>');
+
+      html += '<article class="card pat-card' + (off ? ' off' : '') + '" data-id="' + p.id + '">' +
+        '<div class="pat-head">' +
+          '<div class="pat-title"><h3>' + p.name + ' <span class="elem">' + p.elem + '</span></h3>' +
+          '<p class="pat-meta"><span class="badge badge-data">데이터</span>' + p.dataLine + '</p></div>' +
+          stateBadge +
+        '</div>' +
+        '<p class="pat-items">' + p.items + '</p>' +
+        '<p class="pat-lens"><span class="badge badge-lens">렌즈</span>' + p.lensLine + '</p>';
+
+      if (!off) {
+        html += '<div class="slide-row">' +
+          '<label for="w-' + p.id + '">비중</label>' +
+          '<input type="range" id="w-' + p.id + '" min="0" max="100" step="1" value="' + st.weight + '" data-weight="' + p.id + '" aria-label="' + p.name + ' 비중" style="--fill:' + st.weight + '%">' +
+          '<output id="wv-' + p.id + '" for="w-' + p.id + '">' + st.weight + '</output>' +
+          '</div>' +
+          '<button type="button" class="suggest" data-sug="' + p.id + '">' +
+            '<span class="sug-head">✦ 추천 수정안 — ' + p.sug.text + '</span>' +
+            '<span class="sug-why">' + p.sug.why + ' <b>눌러서 바로 적용</b></span>' +
+          '</button>' +
+          '<div class="pat-actions">' +
+            '<button type="button" class="chip-btn' + (st.ok ? ' on' : '') + '" data-ok="' + p.id + '" aria-pressed="' + (st.ok ? 'true' : 'false') + '">✓ 이게 맞아요</button>' +
+            '<button type="button" class="chip-btn danger" data-off="' + p.id + '">✕ 아니에요</button>' +
+          '</div>';
+      } else {
+        html += '<div class="pat-actions"><button type="button" class="chip-btn" data-on="' + p.id + '">다시 포함하기</button></div>';
+      }
+      html += '</article>';
+    });
+    host.innerHTML = html;
+  }
+
+  /* ============================================================
+     하고 싶은 것 추가
+     ============================================================ */
+  function renderGoalCats() {
+    var host = $('goal-cats');
+    if (!host) return;
+    host.innerHTML = GOAL_CATS.map(function (c) {
+      var on = (c === S.goalCat);
+      return '<button type="button" class="chip-btn cat' + (on ? ' on' : '') + '" data-cat="' + c + '" aria-pressed="' + on + '">' + c + '</button>';
+    }).join('');
+  }
+
+  function renderGoals() {
+    var ul = $('goal-list');
+    if (!ul) return;
+    if (!S.goals.length) {
+      ul.innerHTML = '<li class="gempty">아직 추가한 목표가 없습니다. 예: “바다수영 월 1회”, “AI 강의 콘텐츠 만들기”</li>';
+      return;
+    }
+    ul.innerHTML = S.goals.map(function (g) {
+      return '<li class="gitem">' +
+        '<span class="gtext">' + esc(g.text) + '</span>' +
+        '<span class="ghours">' + g.cat + ' · 주 ' + g.hours + '시간</span>' +
+        '<button type="button" class="gdel" data-del="' + esc(g.id) + '" aria-label="' + esc(g.text) + ' 삭제">✕</button>' +
+        '</li>';
+    }).join('');
+  }
+
+  function addGoal() {
+    var inp = $('goal-text');
+    var text = (inp.value || '').trim();
+    if (!text) { inp.focus(); return; }
+    var hours = Math.max(1, Math.min(12, parseInt($('goal-hours').value, 10) || 3));
+    var id = 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36);
+    var goal = { text: text.slice(0, 60), cat: S.goalCat, hours: hours };
+    LSset('fc.goal.' + id, JSON.stringify(goal));
+    S.goals.push({ id: id, text: goal.text, cat: goal.cat, hours: goal.hours });
+    LSset('fc.goals.order', JSON.stringify(S.goals.map(function (g) { return g.id; })));
+    inp.value = '';
+    renderGoals();
+    recalc();
+    toast('목표를 더했습니다 — 2031 B 시나리오에 반영');
+  }
+
+  function delGoal(id) {
+    var idx = -1;
+    for (var i = 0; i < S.goals.length; i++) if (S.goals[i].id === id) idx = i;
+    if (idx < 0) return;
+    S.goals.splice(idx, 1);
+    LSdel('fc.goal.' + id);
+    LSset('fc.goals.order', JSON.stringify(S.goals.map(function (g) { return g.id; })));
+    renderGoals();
+    recalc();
+    toast('목표를 지웠습니다');
+  }
+
+  /* ============================================================
+     다시 계산
+     ============================================================ */
+  function recalc() {
+    var c = confidence();
+    $('conf-energy').textContent = c + '%';
+    $('edit-conf').textContent = c + '%';
+    var top = topPattern();
+    $('edit-center').textContent = top ? top.name : '—';
+    var gn = S.goals.length;
+    var offN = PATTERNS.filter(function (p) { return S.pats[p.id].off; }).length;
+    $('edit-goals').textContent = (gn ? ' · 목표 ' + gn + '개 반영 중' : '') + (offN ? ' · 제외 ' + offN + '개' : '');
+    if (!$('screen-future').hidden) renderScenario();
+    if (!$('screen-money').hidden) renderSimOutputs();
+  }
+
+  /* ============================================================
+     화면 전환
+     ============================================================ */
+  function setTab(name) {
+    if (TABS.indexOf(name) < 0) name = 'energy';
+    TABS.forEach(function (s) {
+      var el = $('screen-' + s);
+      if (el) el.hidden = (s !== name);
+    });
+    var btns = document.querySelectorAll('.tabbar button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-selected', btns[i].getAttribute('data-tab') === name ? 'true' : 'false');
+    }
+    SSset('fc.ui.tab', name);
+    try { window.scrollTo(0, 0); } catch (e) {}
+    if (name === 'future') renderScenario();
+    if (name === 'money') renderSimOutputs();
+    if (name === 'energy') $('conf-energy').textContent = confidence() + '%';
+  }
+
+  /* ============================================================
+     이벤트 연결
+     ============================================================ */
+  function bind() {
+    document.querySelectorAll('.tabbar button').forEach(function (b) {
+      b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
+    });
+    document.querySelectorAll('[data-go]').forEach(function (b) {
+      b.addEventListener('click', function () { setTab(b.getAttribute('data-go')); });
+    });
+    document.querySelectorAll('#scn-seg button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        S.scn = b.getAttribute('data-scn');
+        SSset('fc.ui.scn', S.scn);
+        renderScenario();
+      });
+    });
+
+    /* ---- 패턴 목록 ---- */
+    var list = $('pat-list');
+    list.addEventListener('input', function (ev) {
+      var t = ev.target;
+      if (!t || !t.getAttribute) return;
+      var id = t.getAttribute('data-weight');
+      if (!id) return;
+      var v = clamp100(num(t.value, 0));
+      S.pats[id].weight = v;
+      t.style.setProperty('--fill', v + '%');
+      var out = $('wv-' + id);
+      if (out) out.textContent = String(v);
+      recalc();
+    });
+    list.addEventListener('change', function (ev) {
+      var t = ev.target;
+      if (!t || !t.getAttribute) return;
+      var id = t.getAttribute('data-weight');
+      if (!id) return;
+      LSset('fc.pat.' + id + '.weight', String(S.pats[id].weight));
+    });
+    list.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+      if (!b) return;
+      var id, p;
+      if ((id = b.getAttribute('data-sug'))) {
+        p = pById(id);
+        if (!p) return;
+        S.pats[id].weight = p.sug.w;
+        LSset('fc.pat.' + id + '.weight', String(p.sug.w));
+        renderPatterns();
+        recalc();
+        toast('추천 수정안 적용 — ' + p.name + ' 비중 ' + p.sug.w);
+      } else if ((id = b.getAttribute('data-ok'))) {
+        p = pById(id);
+        if (!p) return;
+        S.pats[id].ok = !S.pats[id].ok;
+        LSset('fc.pat.' + id + '.ok', S.pats[id].ok ? '1' : '0');
+        renderPatterns();
+        recalc();
+        toast(p.name + (S.pats[id].ok ? ' — 맞다고 확인했습니다' : ' — 확인을 풀었습니다'));
+      } else if ((id = b.getAttribute('data-off'))) {
+        p = pById(id);
+        if (!p) return;
+        S.pats[id].off = true;
+        LSset('fc.pat.' + id + '.off', '1');
+        renderPatterns();
+        recalc();
+        toast(p.name + ' 제외 — 다시 포함할 수 있습니다');
+      } else if ((id = b.getAttribute('data-on'))) {
+        p = pById(id);
+        if (!p) return;
+        S.pats[id].off = false;
+        LSset('fc.pat.' + id + '.off', '0');
+        renderPatterns();
+        recalc();
+        toast(p.name + ' 다시 포함');
+      }
+    });
+
+    /* ---- 하고 싶은 것 ---- */
+    $('goal-cats').addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('button[data-cat]') : null;
+      if (!b) return;
+      S.goalCat = b.getAttribute('data-cat');
+      renderGoalCats();
+    });
+    $('goal-hours').addEventListener('input', function () {
+      var v = parseInt(this.value, 10) || 1;
+      this.style.setProperty('--fill', Math.round((v - 1) / 11 * 100) + '%');
+      $('goalv-hours').textContent = v + '시간';
+    });
+    $('goal-add').addEventListener('click', addGoal);
+    $('goal-text').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); addGoal(); }
+    });
+    $('goal-list').addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('button[data-del]') : null;
+      if (!b) return;
+      delGoal(b.getAttribute('data-del'));
+    });
+
+    /* ---- 돈·사업 슬라이더 ---- */
+    ['dedicate', 'money', 'biz', 'rest'].forEach(function (k) {
+      var el = $('sim-' + k);
+      if (!el) return;
+      el.addEventListener('input', function () {
+        var v = clamp100(parseInt(el.value, 10) || 0);
+        S.sim[k] = v;
+        el.style.setProperty('--fill', v + '%');
+        $('simv-' + k).textContent = v + '%';
+        renderSimOutputs();
+      });
+      el.addEventListener('change', function () {
+        LSset('fc.sim.' + k, String(S.sim[k]));
+      });
+    });
+  }
+
+  /* ============================================================
+     시작
+     ============================================================ */
+  function init() {
+    S = loadState();
+    renderWeekBars();
+    renderRadar();
+    renderPatterns();
+    renderGoalCats();
+    renderGoals();
+    syncSimInputs();
+    renderSimOutputs();
+    renderScenario();
+    recalc();
+    bind();
+    var tab = SSget('fc.ui.tab');
+    if (TABS.indexOf(tab) < 0) tab = 'energy';
+    setTab(tab);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
